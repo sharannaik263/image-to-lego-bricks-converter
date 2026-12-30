@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-echo This downloads about 5 GB and needs about 8 GB of free space.
+echo This downloads about 5 GB and needs about 9 GB of free space.
 echo If it is interrupted, run it again: finished files are kept.
 echo.
 if not exist .venv\Scripts\python.exe (
