@@ -1,0 +1,13 @@
+--extra-index-url https://download.pytorch.org/whl/cu118
+torch==2.7.1+cu118
+numpy<2
+transformers==4.35.0
+omegaconf==2.3.0
+einops==0.7.0
+Pillow==10.1.0
+trimesh==4.0.5
+rembg==2.0.59
+onnxruntime
+huggingface-hub<0.18
+imageio
+scikit-image

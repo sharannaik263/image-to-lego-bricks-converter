@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+output/
+result.json
+# The photo model: ai/install.py downloads all of this
+ai/env/
+ai/python/
+ai/models/
+ai/TripoSR/

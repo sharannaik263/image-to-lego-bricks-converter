@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BrickForge</title>
+<style>
+:root{--ink:#1d2327;--soft:#5b666e;--line:#d0d6d9;--paper:#fff;--wash:#eef2f3;--key:#c81e0e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);display:grid;grid-template-columns:350px minmax(0,1fr);height:100vh}
+form{padding:20px;overflow-y:auto;border-right:1px solid var(--line)}
+h1{font-size:1.5rem;margin:0 0 14px}h2{font-size:1rem;margin:22px 0 8px}
+.drop{display:block;border:2px dashed #9aa5ab;border-radius:8px;padding:18px 14px;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+.drop:hover,.drop.over{border-color:var(--key)}.drop.has{border-style:solid;background:var(--wash)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop:focus-within{outline:3px solid var(--key);outline-offset:2px}
+.drop b{display:block}.drop span,.hint{color:var(--soft);font-size:.87rem}.hint{margin:4px 0 0}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.views .drop{padding:10px 6px}
+.row{display:grid;grid-template-columns:1fr 130px;gap:4px 10px;align-items:center;margin:10px 0}.row .hint{grid-column:1/-1;margin:0}
+input[type=text],input[type=number],select{font:inherit;width:100%;padding:6px 8px;border:1px solid #9aa5ab;border-radius:6px;background:#fff;color:inherit}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--key)}
+:is(input,select,button,a,summary):focus-visible{outline:3px solid var(--key);outline-offset:2px}
+button,.btn{font:inherit;display:inline-block;padding:8px 15px;border:1px solid #9aa5ab;border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--ink)}
+.go{width:100%;margin-top:18px;padding:12px;font-weight:600;background:var(--key);border-color:var(--key);color:#fff}.go:disabled{opacity:.5;cursor:default}
+summary{cursor:pointer;margin-top:18px;font-weight:600}
+#right{display:flex;flex-direction:column;min-width:0;background:var(--wash)}
+#stage{flex:1;min-height:0;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;color:var(--soft)}#msg.bad{color:var(--key)}#msg p{max-width:46ch;margin:0;font-size:1.1rem}
+#res{background:#fff;border-top:1px solid var(--line);padding:14px 20px;max-height:42vh;overflow:auto}#res p{margin:0 0 8px}
+#res ul{margin:0 0 10px;padding-left:20px}.acts{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:800px){body{display:block;height:auto}form{border:0}#stage{height:60vh}}
+</style></head><body>
+<form id="f">
+<h1>BrickForge</h1>
+<label class="drop" data-slot="main"><input type="file" accept="{{ACCEPT}}"><b>Choose a 3D model or picture</b><span>or drop it here (STL, OBJ, GLB, 3MF, PNG, JPG)</span></label>
+<div id="pics" hidden>
+<div id="solo"><div class="row"><label for="mode">Turn this picture into</label><select id="mode"><option value="3d">Full 3D shape</option><option value="flat">Flat figure</option></select><p class="hint" id="modehint"></p></div>
+<div class="row" id="mirrow"><label for="mirror">Make left and right match</label><input type="checkbox" id="mirror" checked><p class="hint">For cars, planes, animals and faces. Copies the side the photo shows best.</p></div></div>
+<div class="row"><label for="real">Real size, if you know it</label><input type="text" id="real" placeholder="478 x 203 x 114"><p class="hint">Length, width, height in any unit. Corrects the proportions, which one photo often gets wrong.</p></div>
+<p class="hint">For a more accurate shape, use a side picture above with the front facing left, and add a front or top picture. These need plain backgrounds.</p>
+<div class="views"><label class="drop" data-slot="front"><input type="file" accept="image/*"><b>Front</b><span>picture</span></label>
+<label class="drop" data-slot="top"><input type="file" accept="image/*"><b>Top</b><span>front facing left</span></label></div></div>
+<div class="row"><label for="name">Name</label><input type="text" id="name" maxlength="60"></div>
+<div class="row"><label for="style">Style</label><select id="style"><option value="detailed">Detailed</option><option value="bricks">Classic bricks</option></select><p class="hint" id="stylehint"></p></div>
+<div data-for="detailed"><div class="row"><label for="rolling">Rolling wheels</label><input type="checkbox" id="rolling" checked><p class="hint">Finds the wheels and replaces them with tyres and rims on turning axles.</p></div>
+<div class="row" id="wheelrow"><label for="wheels">Wheel positions</label><input type="text" id="wheels" placeholder="Automatic"><p class="hint">Only if the wheels end up wrong. Front, rear and diameter in % of the length, such as 18 78 15.</p></div></div>
+<div class="row"><label for="studs">Length in studs</label><input type="number" id="studs" min="4" max="80" value="28"><p class="hint" id="cm"></p></div>
+<div class="row" data-for="bricks"><label for="detail">Detail</label><select id="detail"><option value="fine">Fine</option><option value="chunky">Chunky</option></select><p class="hint">Fine mixes thin plates with bricks. Chunky uses bricks only, so there are fewer parts.</p></div>
+<div class="row"><label for="colors">Colours</label><input type="number" id="colors" min="1" max="8" value="1"><p class="hint">STL files hold no colour. GLB files and pictures do.</p></div>
+<div class="row" data-for="bricks"><label for="hollow">Hollow inside</label><input type="checkbox" id="hollow"><p class="hint">Saves filament on models over about 30 studs.</p></div>
+<details><summary>Printer and fit</summary>
+<div class="row"><label for="clearance">Clearance (mm)</label><input type="number" id="clearance" min="0" max="0.4" step="0.01" value="0.05"><p class="hint">Higher is looser. Use the value from your fit test.</p></div>
+<div class="row" data-for="bricks"><label for="scale">Brick size</label><select id="scale"><option value="1">Standard (8 mm)</option><option value="1.5">1.5 times</option><option value="2">2 times</option></select><p class="hint">Standard also clips onto LEGO. Bigger sizes are easier to print.</p></div>
+<div class="row"><label for="max_len">Longest part</label><select id="max_len"><option value="8">8 studs</option><option value="6">6 studs</option><option value="4">4 studs</option></select></div>
+<div class="row"><label for="bed_x">Bed width (mm)</label><input type="number" id="bed_x" min="100" max="1000" value="256"></div>
+<div class="row"><label for="bed_y">Bed depth (mm)</label><input type="number" id="bed_y" min="100" max="1000" value="256"></div>
+<div class="row"><label for="up">Which way is up</label><select id="up"><option value="auto">Automatic</option><option value="z">Z axis</option><option value="y">Y axis</option><option value="x">X axis</option></select><p class="hint">Change this if the model comes out lying on its side.</p></div>
+<div class="row"><label for="turn">Turn</label><select id="turn"><option value="0">None</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
+</details>
+<button class="go" id="go" disabled>Make bricks</button>
+</form>
+<section id="right"><div id="stage"><div id="msg" role="status"><p>Your brick model will appear here.</p></div></div>
+<div id="res" hidden><p id="sum"></p><ul id="notes"></ul><div class="acts"><a class="btn" id="ins" target="_blank">Open instructions</a><button type="button" id="fold">Open folder</button><a class="btn" id="zip">Download all (zip)</a></div></div></section>
+<script>{{VIEWER}}</script>
+<script>
+const $=i=>document.getElementById(i), IMG=/\.(png|jpe?g|webp|bmp)$/i, files={}; let slug=null,busy=false,touched=false;
+const say=(t,bad)=>{$("msg").hidden=!t;$("msg").className=bad?"bad":"";$("msg").firstElementChild.textContent=t||"";};
+const AI={{AI}};if(!AI){$("mode").value="flat";$("mode").options[0].disabled=true;}
+const mode=()=>{const d3=$("mode").value==="3d";$("mirrow").hidden=!d3;$("solo").hidden=!!(files.front||files.top);
+  $("modehint").textContent=d3?"AI guesses the sides the photo does not show. A photo from the front corner with the whole object visible works best.":AI?"A standing cut-out of the picture. Needs a plain background.":"The photo model is not installed, so only a flat figure is possible.";};
+$("mode").onchange=mode;mode();
+$("colors").oninput=()=>touched=true;
+const ready=()=>$("go").disabled=busy||!files.main;
+async function api(path,opt){const r=await fetch(path,opt),j=await r.json();if(!r.ok)throw new Error(j.message);return j;}
+async function take(slot,file){
+  if(!file)return;const el=document.querySelector(`[data-slot=${slot}]`);
+  try{const r=await api(`/upload?slot=${slot}&name=${encodeURIComponent(file.name)}`,{method:"POST",body:file});
+    files[slot]=r.file;el.classList.add("has");el.querySelector("b").textContent=file.name;
+    if(slot==="main"){const pic=IMG.test(file.name);$("pics").hidden=!pic;if(!pic){delete files.front;delete files.top;document.querySelectorAll("[data-slot=front],[data-slot=top]").forEach(d=>d.classList.remove("has"));}
+      if(!touched)$("colors").value=/\.stl$/i.test(file.name)?1:3;$("name").value=file.name.replace(/\.[^.]+$/,"");}
+  }catch(e){say(e.message,true);}mode();ready();}
+document.querySelectorAll(".drop").forEach(d=>{d.querySelector("input").onchange=e=>take(d.dataset.slot,e.target.files[0]);
+  d.ondragover=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");
+  d.ondrop=e=>{e.preventDefault();d.classList.remove("over");take(d.dataset.slot,e.dataTransfer.files[0])};});
+const cm=()=>$("cm").textContent=`Longest side: ${($("studs").value*.8*($("style").value==="detailed"?1:$("scale").value)).toFixed(1)} cm`;$("studs").oninput=$("scale").onchange=cm;
+const style=()=>{const s=$("style").value;document.querySelectorAll("[data-for]").forEach(d=>d.hidden=d.dataset.for!==s);$("wheelrow").hidden=!$("rolling").checked;
+  $("stylehint").textContent=s==="detailed"?"Sculpted pieces that follow the real curves and clip together with studs. Nearly every piece is different.":"Ordinary rectangular bricks and plates. Looks blocky, and many parts are the same.";cm();};
+$("style").onchange=$("rolling").onchange=style;style();
+$("f").onsubmit=async e=>{e.preventDefault();if(busy||!files.main)return;busy=true;ready();$("res").hidden=true;
+  document.querySelector("#stage canvas")?.remove();say("Starting");
+  const options={hollow:$("hollow").checked,real_size:$("pics").hidden?"":$("real").value,flat:$("mode").value==="flat",mirror:$("mirror").checked,style:$("style").value,rolling:$("rolling").checked,wheels:$("rolling").checked?$("wheels").value:""};if(options.style==="detailed")$("scale").value="1";for(const k of["studs","detail","colors","clearance","scale","max_len","bed_x","bed_y","up","turn"])options[k]=$(k).value;
+  try{await api("/convert",{method:"POST",body:JSON.stringify({...files,name:$("name").value,options})});
+    for(;;){await new Promise(r=>setTimeout(r,400));const s=await api("/status");
+      if(s.state==="running"){say(s.stage+"…");continue;}if(s.state==="error")throw new Error(s.message);show(s.result);break;}
+  }catch(err){say(err.message,true);}busy=false;ready();};
+function show(r){say("");const c=document.createElement("canvas");$("stage").append(c);brickViewer(c,r.model);slug=r.slug;
+  $("sum").textContent=`${r.parts} parts of ${r.types} types, on ${r.plates} print plate${r.plates>1?"s":""}. Filament: `+Object.entries(r.grams).map(([k,g])=>`about ${g} g ${k}`).join(", ")+".";
+  $("notes").replaceChildren(...r.notes.map(n=>Object.assign(document.createElement("li"),{textContent:n})));
+  const p=encodeURIComponent(slug);$("ins").href=`/output/${p}/instructions.html`;$("zip").href=`/zip/${p}`;$("res").hidden=false;}
+$("fold").onclick=()=>api("/open",{method:"POST",body:JSON.stringify({slug})});
+</script></body></html>
