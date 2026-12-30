@@ -118,3 +118,7 @@ Python setups inside it remember where they are.
 - The converted models have been checked on the computer and sliced in Bambu Studio, but not yet printed.
 - Only publish or sell prints of models you have the rights to. LEGO is a trademark of the LEGO Group, which does not
   sponsor or endorse this project.
+
+## Licence
+
+[MIT](LICENSE). The optional photo model is downloaded separately and has its own licences.
